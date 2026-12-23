@@ -1,0 +1,84 @@
+
+-- Q1 Players per team (GROUP BY, COUNT DISTINCT)
+team | players | detections
+Team A | 12 | 3852
+Team B | 8 | 2619
+Unassigned | 2 | 725
+
+-- Q2 Most-tracked players with RANK (window function)
+player_id | team | frames | rnk
+2 | Team A | 445 | 1
+4 | Team B | 445 | 1
+5 | Unassigned | 445 | 1
+6 | Team A | 445 | 1
+7 | Team A | 445 | 1
+8 | Team B | 445 | 1
+10 | Team A | 445 | 1
+14 | Team B | 445 | 1
+
+-- Q3 Average position per team, with each team's share of all detections (window SUM)
+team | avg_x | avg_y | n | pct_of_detections
+Team A | 474.7 | 616.0 | 3852 | 53.5
+Team B | 537.0 | 633.2 | 2619 | 36.4
+Unassigned | 192.0 | 639.4 | 725 | 10.1
+
+-- Q4 Ball tracking quality: share of frames by source (GROUP BY + window total)
+source | frames | pct
+lost | 159 | 35.7
+seen | 153 | 34.4
+filled | 133 | 29.9
+
+-- Q5 Possession spells: consecutive frames with the same holder (gaps-and-islands, ROW_NUMBER)
+holder | start_frame | end_frame | frames
+12 | 4 | 14 | 11
+17 | 28 | 33 | 6
+17 | 119 | 137 | 19
+17 | 159 | 167 | 9
+17 | 175 | 185 | 11
+14 | 283 | 289 | 7
+
+-- Q6 Ball speed, 5-frame moving average on frames where the ball was actually seen (AVG OVER ROWS)
+frame | speed | speed_ma5
+4 | 0.1 | 0.1
+5 | 0.1 | 0.1
+6 | 0.2 | 0.1
+7 | 0.2 | 0.1
+8 | 0.5 | 0.2
+9 | 0.5 | 0.3
+10 | 0.7 | 0.4
+11 | 0.5 | 0.5
+12 | 1.0 | 0.7
+13 | 0.7 | 0.7
+
+-- Q7 Distance travelled per player via LAG in a CTE (pixel units)
+player_id | team | dist_px
+8 | Team B | 1761.0
+14 | Team B | 1660.0
+13 | Team A | 1542.0
+17 | Team B | 1514.0
+16 | Team A | 1361.0
+4 | Team B | 1203.0
+7 | Team A | 1146.0
+6 | Team A | 1105.0
+
+-- Q8 Team width (x-spread) per frame, then average per team (CTE + aggregate of aggregate)
+team | frames | avg_width_px
+Team A | 445 | 1174.0
+Team B | 445 | 987.0
+
+-- Q9 JOIN positions with possession: Team B average x when Team B has the ball vs not (CASE)
+phase | detections | avg_x
+Team B in possession | 2225 | 637.2
+Team B out of possession | 394 | -29.0
+
+-- Q10 Top-3 biggest single-frame jumps per team, a sanity check for ID switches (ROW_NUMBER PARTITION BY)
+team | player_id | frame | jump_px
+Team A | 13 | 366 | 24.0
+Team A | 13 | 376 | 19.0
+Team A | 13 | 132 | 18.0
+Team B | 17 | 258 | 18.0
+Team B | 17 | 232 | 18.0
+Team B | 8 | 206 | 17.0
+Unassigned | 18 | 310 | 13.0
+Unassigned | 18 | 302 | 9.0
+Unassigned | 18 | 296 | 8.0
